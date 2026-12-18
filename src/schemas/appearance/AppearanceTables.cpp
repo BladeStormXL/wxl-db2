@@ -2,6 +2,7 @@
 // The appearance tables: held from the catalogue for the session, and indexed.
 
 #include "AppearanceTables.hpp"
+#include "Rules.hpp"
 #include "decode/Stopwatch.hpp"
 
 #include "Guard.hpp"
@@ -227,10 +228,13 @@ namespace wxl_db2::appearance
                 needing += !rule.needs.empty();
                 groups += static_cast<uint32_t>(rule.needs.size());
             }
-            Log::Info("appearance: who may take a choice: {} requirement(s), {} without the player bit of ReqType and {} of an"
-                      " achievement, a quest or an item (refused), {} that need a choice of {} option(s) in all; the race bit of"
-                      " {} race(s) read from ChrRaces",
-                      static_cast<unsigned>(t.reqRules.size()), notForPlayers, earned, needing, groups,
+            // What is to be earned refuses unless everything is unlocked (Rules.cpp, RequirementRule: SetUnlockAll
+            // accepts before the class, race and earned conditions are read).
+            Log::Info("appearance: who may take a choice: {} requirement(s), {} without the player bit of ReqType (refused)"
+                      " and {} of an achievement, a quest or an item ({}), {} that need a choice of {} option(s) in all; the race"
+                      " bit of {} race(s) read from ChrRaces",
+                      static_cast<unsigned>(t.reqRules.size()), notForPlayers, earned,
+                      UnlockAll() ? "open: setting CustomizationUnlockAll" : "refused", needing, groups,
                       static_cast<unsigned>(t.raceBits.size()));
         }
 

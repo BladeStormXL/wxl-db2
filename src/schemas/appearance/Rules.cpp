@@ -32,6 +32,7 @@ namespace wxl_db2::appearance
         }
 
         uint32_t g_classlessClass = 0, g_classlessStandIn = 0;
+        bool     g_unlockAll = false;
 
         /// A requirement but for the choices it needs: its row, ReqType, ClassMask, RaceMasks, what is to be earned.
         uint32_t RequirementRule(const AppearanceTables& t, uint32_t requirementId, uint32_t race, uint32_t classId,
@@ -44,6 +45,8 @@ namespace wxl_db2::appearance
             const ReqRule& rule = it->second;
             *outRule = &rule;
             if (!(rule.reqType & 1)) return WXL_RULE_NOT_FOR_PLAYERS;
+            // Everything unlocked (SetUnlockAll): no class, race or earned condition; the choices needed still are.
+            if (g_unlockAll) return WXL_RULE_ACCEPTED;
             if (rule.classMask && !ClassMaskTakes(rule.classMask, classId)) return WXL_RULE_OTHER_CLASS;
             if (rule.raceMask && rule.raceMask != kAllRaces)
             {
@@ -77,6 +80,8 @@ namespace wxl_db2::appearance
         g_classlessStandIn = standIn <= 32 ? standIn : 0;
     }
     uint32_t ClasslessClass() { return g_classlessClass; }
+    void SetUnlockAll(bool on) { g_unlockAll = on; }
+    bool UnlockAll() { return g_unlockAll; }
     uint32_t ClasslessStandIn() { return g_classlessStandIn; }
 
     uint32_t ModelOf(const AppearanceTables& t, uint32_t chrRaceId, uint32_t sex)

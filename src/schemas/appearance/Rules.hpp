@@ -29,6 +29,11 @@ namespace wxl_db2::appearance
     uint32_t ClasslessClass();
     uint32_t ClasslessStandIn();
 
+    /// Everything unlocked: a requirement's class mask, race mask and what is to be earned no longer refuse (ReqType's
+    /// player bit, a requirement without a row and the choices a requirement needs still do). Off by default.
+    void SetUnlockAll(bool on);
+    bool UnlockAll();
+
     /// The ChrModel of a race and sex, 0 when none.
     uint32_t ModelOf(const AppearanceTables& t, uint32_t chrRaceId, uint32_t sex);
 

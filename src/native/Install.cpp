@@ -184,7 +184,8 @@ namespace wxl_db2
 
         // The display tables and Emotes: the client's rows, then the retail rows of the ids its files lack (with
         // RetailDisplayOverrides, retail rows in CreatureDisplayInfo and CreatureModelData replace the client's rows of
-        // the same ids); an added display or extra row the client could not draw leaves the index (tables/DisplayTables.hpp).
+        // the same ids); an added display or extra row the client could not draw leaves the index, and so does every extra
+        // row of a race ChrRaces lacks, its own included, with a warning per race (tables/DisplayTables.hpp).
         tables::SetDisplayLog(&LogLoad);
         tables::SetRetailDisplayOverrides(s.RetailDisplayOverrides);
         const Wrapped displays[] = {

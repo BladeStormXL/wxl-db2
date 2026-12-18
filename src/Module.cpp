@@ -57,6 +57,10 @@ class Db2 : public Extension
             Log::Info("customization: class {} takes every requirement's class mask (setting CustomizationClasslessClass, "
                       "CustomizationClasslessStandIn 0)",
                       wxl_db2::appearance::ClasslessClass());
+        wxl_db2::appearance::SetUnlockAll(m_settings.Values().CustomizationUnlockAll);
+        if (wxl_db2::appearance::UnlockAll())
+            Log::Info("customization: every choice a retail player can have is open to every character: no class, race or earned "
+                      "condition (setting CustomizationUnlockAll)");
         wxl_db2::PublishDb2();
         wxl_db2::PublishFdid();
         wxl_db2::PublishLight();

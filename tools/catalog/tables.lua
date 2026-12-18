@@ -158,4 +158,7 @@ return {
     { id = 127, table = "LoadingScreenSkin" },
     { id = 128, table = "TerrainType" },
     { id = 129, table = "LiquidType" },
+
+    -- Interface colours: the named colours of C_UIColor.GetColors and <Color color="..."/> (wxl-interface-extended).
+    { id = 130, table = "GlobalColor" },
 }

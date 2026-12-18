@@ -112,6 +112,9 @@ wxl_add_stock_test(wxl-db2-display-stock SOURCES DisplayStockTest.cpp LINK wxl-d
 target_include_directories(wxl-db2-display-stock PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_tests_properties(wxl-db2-display-stock PROPERTIES LABELS corpus
     ENVIRONMENT "WXL_DB2_DISPLAY_DBC=$ENV{WXL_DB2_DISPLAY_DBC};WXL_DB2_DISPLAY_DIR=$ENV{WXL_DB2_DISPLAY_DIR}")
+# The display check on tables made by the test: every extra row of a race ChrRaces lacks left out of the index (the
+# client's own as the added ones), each race reported, the displays of those rows kept without one, and its cost.
+wxl_add_unit_test(wxl-db2-display-races SOURCES DisplayRacesTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" LINK wxl-db2-tables)
 
 # A character's choices and geosets on real tables (WXL_DB2_APPEARANCE_DIR: a folder holding DBFilesClient\ with the
 # character tables, e.g. a deployment's db patch; skipped without): the client's appearance bytes by
@@ -152,6 +155,17 @@ wxl_add_unit_test(wxl-db2-catalog-core SOURCES CatalogTest.cpp INCLUDE "${PROJEC
 # structSize truncation, refusals; FindBy and FindAllBy on a table of the test's own), Open() and Prefetch() read a table by its name.
 wxl_add_unit_test(wxl-db2-table-api SOURCES TableApiTest.cpp TableApiTyped.cpp TableApiLookups.cpp TableApiOpen.cpp
     INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
+# The GlobalColor table through its typed API: a made-up file; the same damaged three ways (refused, no crash, a warning); an empty one on the
+# stock image (read as absent); and the interface patch's own copy (the folder in $WXL_PATCH_DB, client_data's Patch-DB.MPQ; skipped without).
+wxl_add_unit_test(wxl-db2-global-color SOURCES GlobalColorTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
+add_test(NAME wxl-db2-global-color-patch COMMAND wxl-db2-global-color --patch)
+set_tests_properties(wxl-db2-global-color-patch PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "WXL_PATCH_DB=$ENV{WXL_PATCH_DB}")
+foreach(damage truncated magic layout)
+    add_test(NAME wxl-db2-global-color-${damage} COMMAND wxl-db2-global-color --broken ${damage})
+endforeach()
+# An empty file falls through to the client's archives (io/ClientFile.cpp): the stock image's file layer, answered from memory.
+wxl_add_stock_test(wxl-db2-global-color-empty SOURCES GlobalColorStockTest.cpp LINK wxl-db2-names)
+target_include_directories(wxl-db2-global-color-empty PRIVATE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}")
 wxl_add_unit_test(wxl-db2-locale SOURCES LocaleTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 set_tests_properties(wxl-db2-locale PROPERTIES SKIP_RETURN_CODE 77
     ENVIRONMENT "WXL_DB2_LOCALE_EN=$ENV{WXL_DB2_LOCALE_EN};WXL_DB2_LOCALE_FR=$ENV{WXL_DB2_LOCALE_FR}")

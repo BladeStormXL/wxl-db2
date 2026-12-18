@@ -28,6 +28,7 @@ struct wxl::SettingsTraits<::Db2Settings>
         {"LocalizedTables", WXL_SETTING_KIND_BOOL, "The retail tables' texts in the client's locale (the CVar locale its Data\\<locale>\\ archives follow: frFR, deDE...): a table is read from\nDBFilesClient\\<locale>\\<name>.db2 when the data holds that file (the same rows, the texts of that locale; its\nheader must name the locale), else from DBFilesClient\\<name>.db2 (enUS). Off, or an enUS client: the plain files.", 0.0, -1.0, 0.0, "checkbox"},
         {"CustomizationClasslessClass", WXL_SETTING_KIND_INTEGER, "A classless class a data patch adds past the retail ids, whose characters a customization requirement's class mask\n(ChrCustomizationReq.ClassMask) asks as CustomizationClasslessStandIn's: 16, which neither the client's nor\nretail's data holds (retail's classes are 1 to 15). 0: none, every class held to its own bit (a class 16 then\ntakes no choice kept from a class: no face, no eye colour of any 3.3.5a race).", 0.0, 32.0, 0.0, "slider"},
         {"CustomizationClasslessStandIn", WXL_SETTING_KIND_INTEGER, "With CustomizationClasslessClass: the class whose customization the classless class takes: 1, the warrior's\n(every class's own but the death knight's and the demon hunter's). 0: every class's, each requirement's class mask\ntaken (the death knight's and the demon hunter's choices too).", 0.0, 32.0, 0.0, "slider"},
+        {"CustomizationUnlockAll", WXL_SETTING_KIND_BOOL, "Every customization a retail player can have, open to every character (a server where everything is unlocked):\na requirement's class mask, race mask and what is to be earned (an achievement, a quest, an item appearance) no\nlonger refuse. A requirement without the player bit of ReqType (an NPC's look) or without a row, and the choices\na requirement needs, still do. The server must accept the same (AzerothCore: CharacterCustomization.UnlockAll),\nor a creation sent with such a choice fails. Read at start. Off: the rule as the tables write it.", 0.0, -1.0, 0.0, "checkbox"},
         {"ListfileFallback", WXL_SETTING_KIND_BOOL, "Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and\nModelFilePath tables do not name. Off: no listfile.csv is read.", 0.0, -1.0, 0.0, "checkbox"},
     };
     template <class Self, class F>
@@ -51,6 +52,7 @@ struct wxl::SettingsTraits<::Db2Settings>
         f(kInfos[15], s.LocalizedTables);
         f(kInfos[16], s.CustomizationClasslessClass);
         f(kInfos[17], s.CustomizationClasslessStandIn);
-        f(kInfos[18], s.ListfileFallback);
+        f(kInfos[18], s.CustomizationUnlockAll);
+        f(kInfos[19], s.ListfileFallback);
     }
 };
