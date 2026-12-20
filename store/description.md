@@ -33,7 +33,7 @@ nothing here assumes a table is stored the simple way.
   caller's. Meant for scripts and extensions that need a table this module doesn't already resolve on its own.
 - **`wxl.light`** answers "what's the light here, right now": the winning light point for a map position,
   its parameter set walked and blended across the day, ready to hand a consumer every colour and fog
-  figure it needs. Built entirely on `wxl.db2` itself, as the first declared schema of the kind other
+  figure it needs. A map can be locked to one Light, so every reader gets that Light everywhere on it. Built entirely on `wxl.db2` itself, as the first declared schema of the kind other
   extensions can add under their own name.
 - **`wxl.modeldata`** reads the per-model facts kept beside a model (how many reduced detail levels it
   ships, its bounds, its resources), by FileDataID or by model path.

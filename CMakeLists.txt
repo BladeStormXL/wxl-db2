@@ -106,4 +106,10 @@ wxl_add_unit_test(wxl-db2-light-test SOURCES tests/LightTest.cpp
     INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-names)
 set_tests_properties(wxl-db2-light-test PROPERTIES SKIP_RETURN_CODE 77 LABELS corpus
     ENVIRONMENT "WXL_DB2_LIGHT_ROOT=$ENV{WXL_DB2_LIGHT_ROOT};WXL_DB2_LIGHT_EXPECT=$ENV{WXL_DB2_LIGHT_EXPECT}")
+# The map locks of wxl.light on made-up lighting tables: set, refused, cleared, the camera's state on a locked map that
+# Light's clear set everywhere, other maps and Evaluate unchanged, and the service's table as a version 1 reader sees it.
+wxl_add_unit_test(wxl-db2-light-lock SOURCES tests/LightLockTest.cpp
+    src/schemas/light/LightTables.cpp src/schemas/light/LightBlend.cpp src/schemas/light/LightStore.cpp
+    src/services/LightService.cpp
+    INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/tests" LINK wxl-db2-names)
 add_subdirectory(tests)

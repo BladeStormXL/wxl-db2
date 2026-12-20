@@ -195,6 +195,8 @@ namespace wxl_db2
         void __cdecl SetTimeOverride(float timeHalfMinutes) { light::SetTimeOverride(timeHalfMinutes); }
         float __cdecl TimeOverride() { return light::TimeOverride(); }
         float __cdecl WorldTimeHalfMinutes() { return light::WorldTimeHalfMinutes(); }
+        int __cdecl SetMapLock(int mapId, uint32_t lightId) { return light::SetMapLock(mapId, lightId) ? 1 : 0; }
+        uint32_t __cdecl MapLock(int mapId) { return light::MapLock(mapId); }
 
         const WXL_LightApi g_api = {
             sizeof(WXL_LightApi), WXL_LIGHT_API_VERSION,
@@ -203,9 +205,16 @@ namespace wxl_db2
             WXL_DB2_ENTRY(SetMapOverride), WXL_DB2_ENTRY(MapOverride), WXL_DB2_ENTRY(SetTimeOverride),
             WXL_DB2_ENTRY(TimeOverride), WXL_DB2_ENTRY(WorldTimeHalfMinutes), WXL_DB2_ENTRY(EvaluateParams),
             WXL_DB2_ENTRY(ZoneLightsAt), WXL_DB2_ENTRY(ZoneLightIds), WXL_DB2_ENTRY(LightRows),
-            WXL_DB2_ENTRY(ParamsRows), WXL_DB2_ENTRY(SkyboxRows),
+            WXL_DB2_ENTRY(ParamsRows), WXL_DB2_ENTRY(SkyboxRows), WXL_DB2_ENTRY(SetMapLock), WXL_DB2_ENTRY(MapLock),
         };
     }
 
-    void PublishLight() { Publish<wxl::Light>(&g_api); }
+    const WXL_LightApi& LightEntry() { return g_api; }
+
+    // Published at the table's own version (2), not the oldest one a reader takes (ServiceTraits' kVersion): a reader that
+    // asks for version 1 gets it too (the highest published at or above what is asked), its first members version 1's.
+    void PublishLight()
+    {
+        if (Api()) Api()->PublishInterface(WXL_LIGHT_API_NAME, WXL_LIGHT_API_VERSION, const_cast<WXL_LightApi*>(&g_api));
+    }
 }

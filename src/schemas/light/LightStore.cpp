@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Picking the light for a place and time, and keeping the camera's light current each frame.
+// Picking the light for a place and time, and keeping the camera's light current each frame (a locked map's one Light).
 
 #include "LightStore.hpp"
 
 #include "LightBlend.hpp"
+#include "LightTables.hpp"
 
 #include "wxl/Listener.hpp"
+#include "wxl/Log.hpp"
 #include "wxl/game/Binding.hpp"
 #include "wxl/offsets/DayNight.hpp"
 #include "wxl/offsets/World.hpp"
@@ -16,6 +18,7 @@
 #include <cmath>
 #include <cstring>
 #include <iterator>
+#include <unordered_map>
 
 using namespace wxl;
 
@@ -63,6 +66,26 @@ namespace wxl_db2::light
         int g_mapOverride = -1;
         float g_timeOverride = -1.0f;
 
+        /// A map lit by one Light everywhere (SetMapLock): the Light and its clear set.
+        struct MapLockEntry
+        {
+            uint32_t lightId = 0;
+            uint32_t paramsId = 0;
+        };
+        std::unordered_map<int, MapLockEntry> g_locks;
+
+        /// The locked Light's clear set at a time of day: the state inside its inner radius, nothing blended over it.
+        LightState EvaluateLocked(const LightTables& tables, const MapLockEntry& lock, float timeHalfMinutes)
+        {
+            LightState out;
+            const float time = std::fmod(std::fmax(timeHalfMinutes, 0.0f), kDayHalfMinutes);
+            if (!EvaluateParams(tables, lock.paramsId, time, out)) return out;
+            out.lightId = lock.lightId;
+            FillFromParams(tables, out);
+            out.valid = true;
+            return out;
+        }
+
         void RefreshCurrent()
         {
             const int liveMap = *reinterpret_cast<const int*>(off::s_mapId);
@@ -74,7 +97,7 @@ namespace wxl_db2::light
             float pos[3];
             std::memcpy(pos, reinterpret_cast<const void*>(off::World::s_currentWorldPos), sizeof(pos));
             const float time = g_timeOverride >= 0.0f ? g_timeOverride : WorldTimeHalfMinutes();
-            g_current = Evaluate(g_mapOverride >= 0 ? g_mapOverride : liveMap, pos, time);
+            g_current = CurrentAt(g_mapOverride >= 0 ? g_mapOverride : liveMap, pos, time);
         }
     }
 
@@ -318,6 +341,53 @@ namespace wxl_db2::light
     }
 
     const LightState& Current() { return g_current; }
+
+    LightState CurrentAt(int mapId, const float* worldPos, float timeHalfMinutes)
+    {
+        const auto lock = g_locks.find(mapId);
+        if (lock != g_locks.end())
+            if (const LightTables* tables = LoadedTables()) return EvaluateLocked(*tables, lock->second, timeHalfMinutes);
+        return Evaluate(mapId, worldPos, timeHalfMinutes);
+    }
+
+    bool SetMapLock(int mapId, uint32_t lightId)
+    {
+        const bool wasLocked = g_locks.erase(mapId) != 0;
+        if (!lightId)
+        {
+            if (wasLocked) Log::Info("lightdb: map {} unlocked: Current follows the Lights around the camera", mapId);
+            return true;
+        }
+        const LightTables* tables = LoadedTables();
+        if (!tables)
+        {
+            Log::Warn("lightdb: map {} not locked to Light {}: the lighting tables are not loaded", mapId, lightId);
+            return false;
+        }
+        const LightPoint* found = nullptr;
+        if (const auto points = tables->pointsByMap.find(mapId); points != tables->pointsByMap.end())
+            for (const LightPoint& point : points->second)
+                if (point.id == lightId) found = &point;
+        const auto curve = found ? tables->dayCurves.find(found->paramsId) : tables->dayCurves.end();
+        if (!found || curve == tables->dayCurves.end() || curve->second.empty())
+        {
+            Log::Warn("lightdb: map {} not locked to Light {}: the tables hold no such Light on that map with a set of day "
+                      "rows; Current follows the Lights around the camera",
+                      mapId, lightId);
+            return false;
+        }
+        g_locks[mapId] = MapLockEntry{ lightId, found->paramsId };
+        Log::Info("lightdb: map {} locked to Light {}: Current answers its clear set {} at full weight everywhere on the map "
+                  "(no other Light, no zone light blended)",
+                  mapId, lightId, found->paramsId);
+        return true;
+    }
+
+    uint32_t MapLock(int mapId)
+    {
+        const auto lock = g_locks.find(mapId);
+        return lock != g_locks.end() ? lock->second.lightId : 0;
+    }
 
     void SetMapOverride(int mapId) { g_mapOverride = mapId; }
     int MapOverride() { return g_mapOverride; }
