@@ -43,7 +43,7 @@ namespace wxl_db2::sound
     class KitTables
     {
     public:
-        /// From the client's files (DBFilesClient\SoundKit.db2, SoundKitEntry.db2).
+        /// From the client's files (SoundKit.db2, SoundKitEntry.db2, DB2FilesClient\ before DBFilesClient\).
         bool Load(std::string* error);
         /// From bytes in memory (tests).
         bool LoadBytes(const void* kits, size_t kitBytes, const void* entries, size_t entryBytes, std::string* error);

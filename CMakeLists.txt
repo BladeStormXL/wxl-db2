@@ -40,7 +40,8 @@ list(APPEND WXL_DB2_NAMES_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/schemas/fdid/Fdid
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/services/TableApis.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/table/Db2TableFile.cpp"
                               "${CMAKE_CURRENT_SOURCE_DIR}/src/table/TableLocale.cpp"
-                              "${CMAKE_CURRENT_SOURCE_DIR}/src/io/ClientFile.cpp")
+                              "${CMAKE_CURRENT_SOURCE_DIR}/src/io/ClientFile.cpp"
+                              "${CMAKE_CURRENT_SOURCE_DIR}/src/io/Db2Folder.cpp")
 add_library(wxl-db2-names STATIC ${WXL_DB2_NAMES_SRC})
 target_link_libraries(wxl-db2-names PUBLIC wxl-db2-decode WarcraftXL::game)
 set_target_properties(wxl-db2-names PROPERTIES

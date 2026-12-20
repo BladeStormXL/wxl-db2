@@ -6,6 +6,7 @@
 #include "tables/Sections.hpp"
 
 #include "decode/Stopwatch.hpp"
+#include "io/Db2Folder.hpp"
 
 #include "wxl/game/Io.hpp"
 #include "wxl/offsets/free/S.hpp"
@@ -34,11 +35,16 @@ namespace wxl_db2::tables
         constexpr int32_t kIndexLine = 0x1C7;   // where the client's load allocates its index by id
         constexpr const char* kIndexFile = ".\\WowClientDB.h";
 
-        /// The whole file in one buffer of the client's allocator; null when the archives do not hold it.
-        uint8_t* ReadFile(const char* name, size_t& size, bool& absent)
+        /// The whole file in one buffer of the client's allocator, under DB2FilesClient\ first, then where `name` names it
+        /// (`from` gets the path read); null when the archives hold neither.
+        uint8_t* ReadFile(const char* name, size_t& size, bool& absent, std::string& from)
         {
             void* handle = nullptr;
-            absent = !io::FileOpen(name, 0, &handle) || !handle;
+            const auto open = [&handle](const std::string& path) {
+                handle = nullptr;
+                return io::FileOpen(path.c_str(), 0, &handle) && handle;
+            };
+            absent = !ReadDb2(name, open, &from);
             if (absent)
                 return nullptr;
             uint32_t high = 0;
@@ -76,11 +82,13 @@ namespace wxl_db2::tables
 
     bool FileExists(const char* name)
     {
-        void* handle = nullptr;
-        if (!io::FileOpen(name, 0, &handle) || !handle)
-            return false;
-        io::FileClose(handle);
-        return true;
+        return ReadDb2(name, [](const std::string& path) {
+            void* handle = nullptr;
+            if (!io::FileOpen(path.c_str(), 0, &handle) || !handle)
+                return false;
+            io::FileClose(handle);
+            return true;
+        });
     }
 
     namespace
@@ -120,7 +128,8 @@ namespace wxl_db2::tables
             size_t size = 0;
             bool absent = false;
             Stopwatch watch;
-            uint8_t* bytes = ReadFile(binding.file, size, absent);
+            std::string from = binding.file;   // the file read, the one the lines name
+            uint8_t* bytes = ReadFile(binding.file, size, absent, from);
             report.readMs = watch.Lap();
             if (absent)
                 return report.outcome = Outcome::NoFile;
@@ -158,7 +167,7 @@ namespace wxl_db2::tables
                 if (g_log)
                 {
                     char text[256];
-                    std::snprintf(text, sizeof text, "%s: %s left to the client's own table: %s", binding.table, binding.file,
+                    std::snprintf(text, sizeof text, "%s: %s left to the client's own table: %s", binding.table, from.c_str(),
                                   report.why);
                     g_log(true, text);
                 }
@@ -180,7 +189,7 @@ namespace wxl_db2::tables
                     char text[256];
                     std::snprintf(text, sizeof text, "%s: %u rows of the client's file kept, none added from %s (%u of its "
                                   "rows hold ids the file has); read in %.2f ms, decoded in %.2f ms", binding.table, stock.rows,
-                                  binding.file, report.shadowedRows, report.readMs, report.decodeMs);
+                                  from.c_str(), report.shadowedRows, report.readMs, report.decodeMs);
                     g_log(false, text);
                 }
                 return report.outcome = Outcome::Loaded;
@@ -224,7 +233,7 @@ namespace wxl_db2::tables
                     if (g_log)
                     {
                         char text[256];
-                        std::snprintf(text, sizeof text, "%s: %s: %s", binding.table, binding.file, report.why);
+                        std::snprintf(text, sizeof text, "%s: %s: %s", binding.table, from.c_str(), report.why);
                         g_log(true, text);
                     }
                     return report.outcome = Outcome::Refused;
@@ -248,13 +257,13 @@ namespace wxl_db2::tables
                 int n = report.replacedRows
                     ? std::snprintf(text, sizeof text, "%s: %u rows of the client's file kept (%u replaced), %u retail rows "
                                     "from %s (%u copies, %u encrypted sections, %u rows under a key left out); kept %zu bytes",
-                                    binding.table, report.stockRows, report.replacedRows, report.addedRows, binding.file,
+                                    binding.table, report.stockRows, report.replacedRows, report.addedRows, from.c_str(),
                                     report.copies, report.encryptedSections, report.encryptedSkipped,
                                     report.recordBytes + report.byIdBytes + report.stringBytes)
                     : std::snprintf(text, sizeof text, "%s: %u rows of the client's file kept, %u added from %s (%u of "
                                     "its rows hold ids the file has; %u copies, %u encrypted sections, %u rows under a key "
                                     "left out); kept %zu bytes", binding.table, report.stockRows, report.addedRows,
-                                    binding.file, report.shadowedRows, report.copies, report.encryptedSections,
+                                    from.c_str(), report.shadowedRows, report.copies, report.encryptedSections,
                                     report.encryptedSkipped, report.recordBytes + report.byIdBytes + report.stringBytes);
                 for (size_t u = 0; u < binding.untranslated.size() && u < 8 && n > 0 && size_t(n) < sizeof text; ++u)
                     n += std::snprintf(text + n, sizeof text - n, "%s %s not carried in %u rows", u ? "," : ";",

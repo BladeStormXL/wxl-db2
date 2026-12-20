@@ -49,10 +49,10 @@ namespace wxl_db2::spellvisual
             Count,
         };
 
-        /// From the client's files (DBFilesClient\SpellVisual.db2 ...), held through the catalogue. False, with `error`,
-        /// when one of the seven first is absent or does not decode: then none is used. SpellVisualMissile absent or not
-        /// decoding leaves the visuals without projectiles (HasMissiles false, MissileError why); the animation and
-        /// positioner tables absent leave those parts out.
+        /// From the client's files (SpellVisual.db2 ..., DB2FilesClient\ before DBFilesClient\), held through the catalogue.
+        /// False, with `error`, when one of the seven first is absent or does not decode: then none is used.
+        /// SpellVisualMissile absent or not decoding leaves the visuals without projectiles (HasMissiles false,
+        /// MissileError why); the animation and positioner tables absent leave those parts out.
         bool Load(std::string* error);
         /// From bytes in memory (tests), in Index order, decoded with the catalogue's definitions and held by this
         /// object alone; an empty entry past the seven first: that table is absent.

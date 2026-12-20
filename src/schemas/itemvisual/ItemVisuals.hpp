@@ -35,8 +35,8 @@ namespace wxl_db2::itemvisual
             Count,
         };
 
-        /// From the client's files (DBFilesClient\ItemVisuals.db2, SpellItemEnchantment.db2), held through the
-        /// catalogue. False, with `error`, when one is absent or does not decode: then none is used.
+        /// From the client's files (ItemVisuals.db2, SpellItemEnchantment.db2, DB2FilesClient\ before DBFilesClient\), held
+        /// through the catalogue. False, with `error`, when one is absent or does not decode: then none is used.
         bool Load(std::string* error);
         /// From bytes in memory (tests), in Index order, decoded with the catalogue's definitions and held by this
         /// object alone.

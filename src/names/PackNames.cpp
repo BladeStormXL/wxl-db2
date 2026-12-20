@@ -3,6 +3,7 @@
 
 #include "names/PackNames.hpp"
 #include "decode/Stopwatch.hpp"
+#include "io/Db2Folder.hpp"
 #include "names/DiskFiles.hpp"
 #include "names/FdidPacks.hpp"
 #include "names/FdidTables.hpp"
@@ -171,7 +172,8 @@ namespace wxl_db2::names
             }
         }
 
-        /// One FileDataID table of the client's archives (or folder archives), merged over the tables kept so far.
+        /// One FileDataID table of the client's archives (or folder archives), merged over the tables kept so far: under
+        /// DB2FilesClient\ first, else where `name` names it (io/Db2Folder.hpp); kept under `name` either way.
         /// `quiet`: an absent table is not worth a line (a map folder rarely carries its own).
         void AddTable(const char* name, bool quiet)
         {
@@ -179,7 +181,8 @@ namespace wxl_db2::names
                 return;
             Stopwatch watch;
             std::vector<uint8_t> bytes;
-            if (!ReadWhole(name, bytes))
+            std::string from;   // the file read, the one the lines name
+            if (!ReadDb2(name, [&bytes](const std::string& path) { return ReadWhole(path.c_str(), bytes); }, &from))
             {
                 if (!quiet)
                     wxl::Log::Debug("names: {} not found", name);
@@ -193,16 +196,16 @@ namespace wxl_db2::names
             {
             case TableAdded::Added:
                 ++g_generation;
-                wxl::Log::Info("names: {}: {} rows, {} bytes kept; read in {:.2f} ms, indexed in {:.2f} ms", name, info.rows,
+                wxl::Log::Info("names: {}: {} rows, {} bytes kept; read in {:.2f} ms, indexed in {:.2f} ms", from, info.rows,
                                info.keptBytes, readMs, indexMs);
                 if (info.replaced)
-                    wxl::Log::Warn("names: {}: {} ids named otherwise by an earlier table: this table's names win", name,
+                    wxl::Log::Warn("names: {}: {} ids named otherwise by an earlier table: this table's names win", from,
                                    info.replaced);
                 return;
             case TableAdded::Full:
-                return wxl::Log::Warn("names: {}: {} tables already kept, left out", name, FdidTables::kTables);
+                return wxl::Log::Warn("names: {}: {} tables already kept, left out", from, FdidTables::kTables);
             case TableAdded::Refused:
-                return wxl::Log::Warn("names: {} refused: {}", name, info.reason.c_str());
+                return wxl::Log::Warn("names: {} refused: {}", from, info.reason.c_str());
             default:
                 return;
             }

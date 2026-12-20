@@ -12,6 +12,8 @@
 
 A WarcraftXL client extension that reads the data tables (`.db2` files) of newer clients and serves them to the client and to other extensions.
 
+Each `.db2` file is looked for under `DB2FilesClient\` first, then under `DBFilesClient\`, so the data can keep its `.db2` files apart from the client's `.dbc` files (which stay in `DBFilesClient\`, where Wow.exe looks for them). The rule holds for every `.db2` the extension opens: the tables (`DB2FilesClient\<name>.db2`), the locale's files (`DB2FilesClient\<locale>\<name>.db2`, setting `LocalizedTables`) and a map's FileDataID tables (`World\Maps\<map>\DB2FilesClient\`). A loose file or the `Data\Patch-Z.MPQ\` folder still stands over the archives; within each, `DB2FilesClient\` comes first. The client log names the file each table was read from.
+
 ```sh
 cmake -S . -B build -A Win32 -DCMAKE_PREFIX_PATH=<sdk prefix>
 cmake --build build --config Release
