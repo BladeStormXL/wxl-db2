@@ -88,21 +88,8 @@ namespace wxl_db2::light
     /// The state of one LightParams set at a time of day (no place, no blend). Invalid when the set is unknown.
     LightState EvaluateSet(uint32_t paramsId, float timeHalfMinutes);
 
-    /// The state at the camera at the world's time of day, refreshed once a frame: CurrentAt the camera.
+    /// The state at the camera at the world's time of day, refreshed once a frame.
     const LightState& Current();
-
-    /// What Current() answers on `mapId` at (world position, time in half-minutes): the Light the map is locked to
-    /// (SetMapLock) when it is locked, else Evaluate's answer.
-    LightState CurrentAt(int mapId, const float* worldPos, float timeHalfMinutes);
-
-    /// Locks `mapId` to Light `lightId`: CurrentAt on that map is the Light's clear set at full weight wherever the place,
-    /// as if always inside its inner radius, no other Light and no zone light blended. `lightId` 0 clears the map's lock.
-    /// False, and the map left unlocked, when the tables hold no Light of that id on that map with a set that has day
-    /// rows. Evaluate is not changed by a lock. Loads the tables on the first call.
-    bool SetMapLock(int mapId, uint32_t lightId);
-
-    /// The Light `mapId` is locked to; 0: none.
-    uint32_t MapLock(int mapId);
 
     /// Current() evaluates as this map id instead of the live one (negative: the live map).
     void SetMapOverride(int mapId);
