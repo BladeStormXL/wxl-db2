@@ -13,7 +13,8 @@ namespace wxl_db2::catalog
     {
         std::unique_ptr<Prefetched> pending(new Prefetched);
         pending->m_definition = definition;
-        if (!ReadTableBytes(definition.filename, pending->m_bytes, pending->m_path, pending->m_localized, pending->m_why))
+        if (!ReadTableBytes(definition.filename, pending->m_bytes, pending->m_path, pending->m_localized, pending->m_why,
+                            &pending->m_from))
             return nullptr;
         pending->m_started = Stopwatch();
         Prefetched* const self = pending.get();
@@ -60,7 +61,7 @@ namespace wxl_db2::catalog
         const wdc5::Footprint bytes = table->Measure();
         wxl::Log::Info("db2: {} decoded on a thread of its own in {:.0f} ms ({} rows); asked for {:.0f} ms after its file was read, "
                        "{:.1f} ms waited; {:.1f} MiB held (rows {:.1f}, values {:.1f}, strings {:.1f}, id index {:.1f}, layout {:.2f})",
-                       m_path, m_decodeMs, table->Rows().size(), asked, waited, bytes.Total() / 1048576.0,
+                       m_from, m_decodeMs, table->Rows().size(), asked, waited, bytes.Total() / 1048576.0,
                        bytes.rowBytes / 1048576.0, bytes.valueBytes / 1048576.0, bytes.stringBytes / 1048576.0,
                        bytes.indexBytes / 1048576.0, bytes.metaBytes / 1048576.0);
         return table;

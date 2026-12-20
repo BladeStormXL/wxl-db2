@@ -15,7 +15,8 @@ namespace wxl_db2::names
     /// The path of an id ('\' separators), valid for the session; null when no table names it. Tables are found
     /// on the first lookup after a map loads: the data's own `DBFilesClient\TextureFilePath.db2` and
     /// `ModelFilePath.db2` (once a session), then the current map's (`World\Maps\<map>\DBFilesClient\...`); a
-    /// later table wins on a conflict.
+    /// later table wins on a conflict. Each is looked for under DB2FilesClient\ first (`DB2FilesClient\...`,
+    /// `World\Maps\<map>\DB2FilesClient\...`), then under DBFilesClient\.
     const char* Name(uint32_t id);
 
     /// The path into `out` (`size` bytes) and true, else the fallback "fdid\<id>.<extension>" and false.

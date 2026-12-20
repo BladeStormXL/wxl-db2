@@ -55,7 +55,7 @@ namespace wxl_db2
     struct Definition
     {
         std::string_view name;
-        std::string_view filename; // under DBFilesClient\ unless it names a folder
+        std::string_view filename; // under DBFilesClient\ unless it names a folder; read from DB2FilesClient\ first
         uint32_t layoutHash = 0;   // 0 accepts any layout
         std::span<const Field> fields;
         std::span<const Relation> relations{};
@@ -66,7 +66,7 @@ namespace wxl_db2
     /// decoding, in milliseconds.
     struct LoadTime
     {
-        std::string_view path;   // the file as the definition names it
+        std::string path;        // the file read (DB2FilesClient\ or DBFilesClient\), else the file as the definition names it
         double readMs = 0;
         double decodeMs = 0;
         size_t fileBytes = 0;    // the file decoded (the last read)
@@ -132,6 +132,8 @@ namespace wxl_db2
 
     /// The bytes Table::Load decodes for a table file, read on the calling thread (the client's files: the main thread only): the client's
     /// locale's file when the data holds one of that locale (`localized`), else the plain file (`why` says why not the locale's). `path`
-    /// is the plain file's path, the one Table::Load notes. False when neither could be read.
-    bool ReadTableBytes(std::string_view filename, std::vector<uint8_t>& bytes, std::string& path, bool& localized, std::string& why);
+    /// is the plain file's path, the one Table::Load notes; `from`, when given, the file read (each is looked for under
+    /// DB2FilesClient\ first, then under DBFilesClient\). False when neither could be read.
+    bool ReadTableBytes(std::string_view filename, std::vector<uint8_t>& bytes, std::string& path, bool& localized, std::string& why,
+                        std::string* from = nullptr);
 }

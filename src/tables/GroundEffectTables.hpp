@@ -11,7 +11,8 @@
 namespace wxl_db2::tables
 {
     /// Fills the client's table object `db` (a WowClientDB<GroundEffectTextureRec>) from
-    /// DBFilesClient\GroundEffectTexture.db2; false when the archives hold none or it does not decode.
+    /// GroundEffectTexture.db2 (DB2FilesClient\ before DBFilesClient\); false when the archives hold none or it does
+    /// not decode.
     bool LoadGroundEffectTexture(void* db, const char* file, int32_t line);
     bool LoadGroundEffectDoodad(void* db, const char* file, int32_t line);
 

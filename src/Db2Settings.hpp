@@ -99,8 +99,9 @@ struct WXL_SETTINGS("Db2") Db2Settings
     WXL_SETTING() bool RetailRaceClasses = true;
 
     /// The retail tables' texts in the client's locale (the CVar locale its Data\<locale>\ archives follow: frFR, deDE...): a table is read from
-    /// DBFilesClient\<locale>\<name>.db2 when the data holds that file (the same rows, the texts of that locale; its
-    /// header must name the locale), else from DBFilesClient\<name>.db2 (enUS). Off, or an enUS client: the plain files.
+    /// DB2FilesClient\<locale>\<name>.db2, else DBFilesClient\<locale>\<name>.db2, when the data holds that file (the same rows, the
+    /// texts of that locale; its header must name the locale), else from the plain file (enUS), DB2FilesClient\<name>.db2
+    /// before DBFilesClient\<name>.db2. Off, or an enUS client: the plain files.
     WXL_SETTING() bool LocalizedTables = true;
 
     /// A classless class a data patch adds past the retail ids, whose characters a customization requirement's class mask
