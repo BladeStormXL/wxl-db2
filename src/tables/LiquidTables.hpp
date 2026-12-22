@@ -9,8 +9,8 @@
 
 namespace wxl_db2::tables
 {
-    /// Fills the client's table object `db` (a WowClientDB<LiquidTypeRec>) from DBFilesClient\LiquidType.db2;
-    /// false when the archives hold none or it does not decode (nothing written: the client's own load runs).
+    /// Fills the client's table object `db` (a WowClientDB<LiquidTypeRec>) from LiquidType.db2 (DB2FilesClient\ before
+    /// DBFilesClient\); false when the archives hold none or it does not decode (nothing written: the client's own load runs).
     bool LoadLiquidType(void* db, const char* file, int32_t line);
     bool LoadLiquidMaterial(void* db, const char* file, int32_t line);
 

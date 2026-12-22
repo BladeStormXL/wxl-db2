@@ -72,7 +72,8 @@ namespace wxl_db2::locale
             }
             g_current = name == "enUS" ? std::string() : name;
             const std::string what = g_current.empty() ? "every table from its own file (enUS)"
-                                                       : "tables read from DBFilesClient\\" + g_current + "\\ first (setting LocalizedTables)";
+                                                       : "tables read from DB2FilesClient\\" + g_current + "\\ or DBFilesClient\\" + g_current +
+                                                             "\\ first (setting LocalizedTables)";
             std::snprintf(text, sizeof text, "texts: locale %s, from the %s; GetLocale() gives \"%s\" (index %d at 0x00C5DE9C): %s",
                           name.c_str(), source.c_str(), script ? script : "?", index, what.c_str());
             Log(false, text);

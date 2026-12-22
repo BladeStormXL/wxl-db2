@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <string>
 #include <vector>
 
@@ -94,41 +95,51 @@ namespace wxl_db2::tables
         }
         std::vector<ParticleColorRec> built;
         size_t unkeyed = 0;
-        {
-            // Held only to build the records: the table is let go (freed unless another holder has it) at the brace.
-            std::string error;
-            const catalog::Held retail = catalog::Hold(catalog::kParticleColor, &error);
-            if (!retail)
-            {
-                char text[320];
-                std::snprintf(text, sizeof text, "particle colors: ParticleColor.db2 refused (%s): the client's own "
-                              "ParticleColor", error.c_str());
-                Log(true, text);
-                return;
-            }
-            BuildParticleColors(*retail, built);
-            unkeyed = retail->Rows().size() - built.size();
-        }
-        if (built.empty())
-        {
-            Log(false, "particle colors: ParticleColor.db2 holds no row: the client's own ParticleColor");
-            return;
-        }
-
-        // The client's rows a retail row replaces, and those of them whose colours differ.
         uint32_t shared = 0, differ = 0;
         std::string ids;
-        for (const ParticleColorRec& c : built)
-            if (const ParticleColorRec* own = ClientRow(db, c.m_id))
+        // Memory running out while the retail rows are built ends the join: the client's own ParticleColor stays and no
+        // exception leaves the load the client calls.
+        try
+        {
             {
-                ++shared;
-                if (std::memcmp(own, &c, sizeof c) != 0 && ++differ <= 12)
+                // Held only to build the records: the table is let go (freed unless another holder has it) at the brace.
+                std::string error;
+                const catalog::Held retail = catalog::Hold(catalog::kParticleColor, &error);
+                if (!retail)
                 {
-                    char one[16];
-                    std::snprintf(one, sizeof one, "%s%d", ids.empty() ? "" : ", ", c.m_id);
-                    ids += one;
+                    char text[320];
+                    std::snprintf(text, sizeof text, "particle colors: ParticleColor.db2 refused (%s): the client's own "
+                                  "ParticleColor", error.c_str());
+                    Log(true, text);
+                    return;
                 }
+                BuildParticleColors(*retail, built);
+                unkeyed = retail->Rows().size() - built.size();
             }
+            if (built.empty())
+            {
+                Log(false, "particle colors: ParticleColor.db2 holds no row: the client's own ParticleColor");
+                return;
+            }
+
+            // The client's rows a retail row replaces, and those of them whose colours differ.
+            for (const ParticleColorRec& c : built)
+                if (const ParticleColorRec* own = ClientRow(db, c.m_id))
+                {
+                    ++shared;
+                    if (std::memcmp(own, &c, sizeof c) != 0 && ++differ <= 12)
+                    {
+                        char one[16];
+                        std::snprintf(one, sizeof one, "%s%d", ids.empty() ? "" : ", ", c.m_id);
+                        ids += one;
+                    }
+                }
+        }
+        catch (const std::exception&)
+        {
+            Log(true, "particle colors: not enough memory to build the retail rows: the client's own ParticleColor");
+            return;
+        }
         char text[480];
         std::snprintf(text, sizeof text, "particle colors: %zu retail rows (ids %d..%d) from ParticleColor.db2 (%zu rows of "
                       "id 0, under an encryption key, left out); %u ids the client's ParticleColor holds take the retail "

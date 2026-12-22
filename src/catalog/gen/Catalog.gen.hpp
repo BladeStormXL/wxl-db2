@@ -133,6 +133,7 @@
 #include "catalog/gen/LoadingScreenSkin.gen.hpp"
 #include "catalog/gen/TerrainType.gen.hpp"
 #include "catalog/gen/LiquidType.gen.hpp"
+#include "catalog/gen/GlobalColor.gen.hpp"
 
 #include <cstdint>
 
@@ -267,7 +268,8 @@
     X(LoadingScreens, WXL_Db2LoadingScreensApi, WXL_Db2LoadingScreensRow) \
     X(LoadingScreenSkin, WXL_Db2LoadingScreenSkinApi, WXL_Db2LoadingScreenSkinRow) \
     X(TerrainType, WXL_Db2TerrainTypeApi, WXL_Db2TerrainTypeRow) \
-    X(LiquidType, WXL_Db2LiquidTypeApi, WXL_Db2LiquidTypeRow)
+    X(LiquidType, WXL_Db2LiquidTypeApi, WXL_Db2LiquidTypeRow) \
+    X(GlobalColor, WXL_Db2GlobalColorApi, WXL_Db2GlobalColorRow)
 
 namespace wxl_db2::catalog
 {
@@ -402,6 +404,7 @@ namespace wxl_db2::catalog
         &kLoadingScreenSkin, // 127
         &kTerrainType, // 128
         &kLiquidType, // 129
+        &kGlobalColor, // 130
     };
 
     /// The table of `id`, or null.

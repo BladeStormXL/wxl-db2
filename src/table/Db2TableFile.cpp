@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Declared tables read from the client: a loose file, the Patch-Z folder, then the archives; the client's locale's file
-// first (table/TableLocale.hpp).
+// Declared tables read from the client: a loose file, the Patch-Z folder, then the archives, each under DB2FilesClient\
+// first, then under DBFilesClient\ (io/Db2Folder.hpp); the client's locale's file first (table/TableLocale.hpp).
 
 #include "Db2Table.hpp"
 
 #include "decode/Fail.hpp"
 #include "decode/Stopwatch.hpp"
 #include "io/ClientFile.hpp"
+#include "io/Db2Folder.hpp"
 #include "table/TableLocale.hpp"
 
 #include <algorithm>
@@ -28,14 +29,26 @@ namespace wxl_db2
             return path;
         }
 
-        bool ReadTableFile(const std::string& path, std::vector<uint8_t>& bytes)
+        /// Each source in its order (a loose file, the Patch-Z folder, the archives), and in each the DB2FilesClient\ path
+        /// before `path` itself: a loose file still stands over the archives, and the archives are asked only when no
+        /// loose file answers (a test process has no archives to ask). `from` gets the path read.
+        bool ReadTableFile(const std::string& path, std::vector<uint8_t>& bytes, std::string* from = nullptr)
         {
-            return ReadLooseFile(path, bytes) || ReadLooseFile(kPatchFolder + path, bytes) ||
-                   ReadArchiveFile(path, bytes);
+            if (ReadDb2(path, [&bytes](const std::string& name) { return ReadLooseFile(name, bytes); }, from))
+                return true;
+            std::string patched;
+            if (ReadDb2(path, [&bytes](const std::string& name) { return ReadLooseFile(kPatchFolder + name, bytes); }, &patched))
+            {
+                if (from)
+                    *from = kPatchFolder + patched;
+                return true;
+            }
+            return ReadDb2(path, [&bytes](const std::string& name) { return ReadArchiveFile(name, bytes); }, from);
         }
     }
 
-    bool ReadTableBytes(std::string_view filename, std::vector<uint8_t>& bytes, std::string& path, bool& localized, std::string& why)
+    bool ReadTableBytes(std::string_view filename, std::vector<uint8_t>& bytes, std::string& path, bool& localized, std::string& why,
+                        std::string* from)
     {
         path      = ArchivePath(filename);
         localized = false;
@@ -44,7 +57,7 @@ namespace wxl_db2
         if (const std::string& name = locale::Current(); !name.empty())
         {
             const std::string localizedPath = locale::LocalizedPath(path, name);
-            if (!ReadTableFile(localizedPath, bytes))
+            if (!ReadTableFile(localizedPath, bytes, from))
                 why = "no " + localizedPath;
             else if (locale::Accept(bytes.data(), bytes.size(), name, &why))
             {
@@ -52,9 +65,9 @@ namespace wxl_db2
                 return true;
             }
             else
-                why = localizedPath + " refused: " + why;
+                why = (from ? *from : localizedPath) + " refused: " + why;
         }
-        return ReadTableFile(path, bytes);
+        return ReadTableFile(path, bytes, from);
     }
 
     void SetLoadTimeLog(LoadTimeFn log) { g_loadTimeLog = log; }
@@ -62,7 +75,7 @@ namespace wxl_db2
     bool Table::Load(const Definition& definition, std::string* error, bool* absent)
     {
         LoadTime time;
-        time.path = definition.filename;
+        time.path = std::string(definition.filename);
         if (absent) *absent = false;
         const bool loaded = ReadAndDecode(definition, error, time, absent);
         time.loaded = loaded;
@@ -82,11 +95,13 @@ namespace wxl_db2
             const std::string path = ArchivePath(definition.filename);
             std::vector<uint8_t> bytes;
             Stopwatch watch;
+            std::string from;   // the file read last, the one the time line names
             const auto read = [&](const std::string& name) {
                 watch.Lap();
-                const bool found = ReadTableFile(name, bytes);
+                const bool found = ReadTableFile(name, bytes, &from);
                 time.readMs += watch.Lap();
                 time.fileBytes = found ? bytes.size() : 0;
+                if (found) time.path = from;
                 return found;
             };
             const auto decode = [&](std::string* why) {
@@ -111,13 +126,13 @@ namespace wxl_db2
                         locale::Note(path, true, {});
                         return true;
                     }
-                    why = localized + ": " + why;
+                    why = from + ": " + why;
                     // A refused file leaves the table unbound: bound again for the plain file.
                     shapes.clear();
                     if (!Bind(definition, shapes, error)) return false;
                 }
                 else
-                    why = localized + " refused: " + why;
+                    why = from + " refused: " + why;
                 locale::Note(path, false, why);
             }
 
@@ -128,7 +143,7 @@ namespace wxl_db2
             }
             if (decode(error)) return true;
             // A refused file is named with its reason.
-            if (error) *error = path + ": " + *error;
+            if (error) *error = from + ": " + *error;
             return false;
         }
         catch (const std::exception&)

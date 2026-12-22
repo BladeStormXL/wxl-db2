@@ -2,8 +2,10 @@
 // Building a recipe: a character from its race, sex and choices, a creature from its display entry.
 
 #include "AppearanceTables.hpp"
+#include "Rules.hpp"
 
 #include <algorithm>
+#include <vector>
 
 namespace wxl_db2::appearance
 {
@@ -49,30 +51,70 @@ namespace wxl_db2::appearance
 
         bool Contains(const uint32_t* ids, uint32_t count, uint32_t id) { return std::find(ids, ids + count, id) != ids + count; }
 
+        /// The texture target a material paints (ChrCustomizationMaterial.ChrModelTextureTargetID), 0 without its row.
+        uint32_t MaterialTarget(const AppearanceTables& t, uint32_t materialId)
+        {
+            const wdc5::Row* material = t.material->Find(materialId);
+            return material ? t.material->Value(*material, "ChrModelTextureTargetID") : 0;
+        }
+
         /// What one choice adds. An element naming a related choice applies only when that choice is
         /// taken too (a hair style lists one element per hair colour).
+        ///
+        /// Everything unlocked (SetUnlockAll) opens pairs the tables never meet: a demon hunter's blindfold (blood elf
+        /// option 118, night elf 48) attaches its model (ChrCustomizationSkinnedModel 41..51: models 7760202..7760205)
+        /// whatever the eyes, but the texture of that model's slot of type 9 (texture target 40) is a material of one of
+        /// the demon hunter's eye colours alone (elements related to choices 7641 and 62819 of option 571, ClassMask
+        /// 2048): with another eye colour the slot stays unbound and the blindfold is drawn white. There, a choice that
+        /// attaches a model and whose material of a target waits on related choices none of which is taken takes the
+        /// material of the first of those elements (lowest element id: the fel green eyes' 104984). Only then: a tattoo
+        /// colour (option 46) also waits on its tattoos, and painting one the character did not choose would be wrong.
         void AddChoice(const AppearanceTables& t, uint32_t choiceId, uint32_t layoutId, const uint32_t* selected,
                        uint32_t selectedCount, Recipe& out)
         {
             const RowList* elements = RowsOf(t.elementsByChoice, choiceId);
             if (!elements) return;
 
+            bool attached = false;
+            std::vector<uint32_t> painted;               ///< the targets this choice's applied materials paint
+            std::vector<const wdc5::Row*> waiting;       ///< material elements of a related choice not taken
             for (const wdc5::Row* element : *elements)
             {
                 const uint32_t needs = t.element->Value(*element, "RelatedChrCustomizationChoiceID");
-                if (needs && !Contains(selected, selectedCount, needs)) continue;
+                if (needs && !Contains(selected, selectedCount, needs))
+                {
+                    if (UnlockAll() && t.element->Value(*element, "ChrCustomizationMaterialID")) waiting.push_back(element);
+                    continue;
+                }
 
                 if (const uint32_t id = t.element->Value(*element, "ChrCustomizationGeosetID"))
                     if (const wdc5::Row* geoset = t.geoset->Find(id))
                         out.geosets.push_back(GeosetId(t.geoset->Value(*geoset, "GeosetType"), t.geoset->Value(*geoset, "GeosetID")));
                 if (const uint32_t id = t.element->Value(*element, "ChrCustomizationSkinnedModelID"))
                     if (const wdc5::Row* skinned = t.skinnedModel->Find(id))
+                    {
+                        attached = true;
                         out.attached.push_back({
                             t.skinnedModel->Value(*skinned, "CollectionsFileDataID"),
                             GeosetId(t.skinnedModel->Value(*skinned, "GeosetType"), t.skinnedModel->Value(*skinned, "GeosetID")),
                         });
+                    }
                 if (const uint32_t id = t.element->Value(*element, "ChrCustomizationMaterialID"))
+                {
+                    painted.push_back(MaterialTarget(t, id));
                     AddMaterialLayers(t, id, layoutId, out);
+                }
+            }
+
+            if (!attached || waiting.empty()) return;
+            std::sort(waiting.begin(), waiting.end(), [](const wdc5::Row* a, const wdc5::Row* b) { return a->id < b->id; });
+            for (const wdc5::Row* element : waiting)
+            {
+                const uint32_t id = t.element->Value(*element, "ChrCustomizationMaterialID");
+                const uint32_t target = MaterialTarget(t, id);
+                if (std::find(painted.begin(), painted.end(), target) != painted.end()) continue;
+                painted.push_back(target);
+                AddMaterialLayers(t, id, layoutId, out);
             }
         }
     }

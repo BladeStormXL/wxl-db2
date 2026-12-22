@@ -37,7 +37,7 @@ namespace wxl_db2::catalog
         // Declared before the members the worker reads: destroyed after the future, which waits for the worker.
         Definition m_definition;
         std::vector<uint8_t> m_bytes;
-        std::string m_path, m_why;
+        std::string m_path, m_why, m_from;   // m_from: the file read (DB2FilesClient\ or DBFilesClient\)
         bool m_localized = false;
         Stopwatch m_started;
         double m_decodeMs = 0;

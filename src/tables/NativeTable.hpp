@@ -57,8 +57,8 @@ namespace wxl_db2::tables
         char why[160] = {};              // Refused: the reason
     };
 
-    /// Fills `table` from `binding.file` when the archives hold it. The file is read through the client's file
-    /// layer into one buffer of the client's allocator and freed before returning.
+    /// Fills `table` from `binding.file` when the archives hold it (under DB2FilesClient\ first, io/Db2Folder.hpp). The
+    /// file is read through the client's file layer into one buffer of the client's allocator and freed before returning.
     Outcome LoadNative(const TableBinding& binding, const ClientTable& table, const char* file, int32_t line,
                        Report& report);
 
@@ -82,7 +82,7 @@ namespace wxl_db2::tables
                      uint32_t rows, const char* file, int32_t line, Report& report, DropStockFn drop = nullptr,
                      void* context = nullptr);
 
-    /// Whether the client's archives answer `name`.
+    /// Whether the client's archives answer `name` (a .db2 under DB2FilesClient\ first, io/Db2Folder.hpp; a .dbc as named).
     bool FileExists(const char* name);
 
     /// The most ids one index by id may span (the lowest to the highest, a pointer each): 16 777 216, a 64 MiB

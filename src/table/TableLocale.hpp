@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The language of the tables' texts: a retail DB2 file holds the texts of one locale, so a table is read from the file
-// of the client's locale, DBFilesClient\<locale>\<name>.db2, when the data holds one, else from DBFilesClient\<name>.db2.
+// of the client's locale, <locale>\<name>.db2, when the data holds one, else from <name>.db2; each under DB2FilesClient\
+// first, then under DBFilesClient\ (io/Db2Folder.hpp).
 
 #pragma once
 

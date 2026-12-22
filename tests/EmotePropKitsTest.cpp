@@ -106,7 +106,7 @@ namespace
         {100915, 372458, 22, 32759, 0.5f, "Carry Drink Tray: the tray (1058)"},
         {17867, 6921, 1, 5355, 0.5f, "Holding Loot: the sack (1071)"},
         {195879, 524386, 1, 45109, 1.0f, "Earthen - Shovel: the shovel (1024)"},
-        // The farmhands' emote 1050 STATE_WORK_HERBALISM (SYCTHE): its own kit (Emotes.SpellVisualKitID).
+        // Emote 1050 STATE_WORK_HERBALISM (SYCTHE): its own kit (Emotes.SpellVisualKitID).
         {211857, 546729, 1, 43731, 1.0f, "1050 STATE_WORK_HERBALISM: the scythe"},
         // A lone kit no visual reaches whose attach is scaled: its name takes the attach's 0.6.
         {130787, 414213, 22, 36541, 0.6f, "the covenant banner toy: the banner"},

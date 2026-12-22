@@ -99,8 +99,9 @@ struct WXL_SETTINGS("Db2") Db2Settings
     WXL_SETTING() bool RetailRaceClasses = true;
 
     /// The retail tables' texts in the client's locale (the CVar locale its Data\<locale>\ archives follow: frFR, deDE...): a table is read from
-    /// DBFilesClient\<locale>\<name>.db2 when the data holds that file (the same rows, the texts of that locale; its
-    /// header must name the locale), else from DBFilesClient\<name>.db2 (enUS). Off, or an enUS client: the plain files.
+    /// DB2FilesClient\<locale>\<name>.db2, else DBFilesClient\<locale>\<name>.db2, when the data holds that file (the same rows, the
+    /// texts of that locale; its header must name the locale), else from the plain file (enUS), DB2FilesClient\<name>.db2
+    /// before DBFilesClient\<name>.db2. Off, or an enUS client: the plain files.
     WXL_SETTING() bool LocalizedTables = true;
 
     /// A classless class a data patch adds past the retail ids, whose characters a customization requirement's class mask
@@ -113,6 +114,13 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// (every class's own but the death knight's and the demon hunter's). 0: every class's, each requirement's class mask
     /// taken (the death knight's and the demon hunter's choices too).
     WXL_SETTING(range(0, 32)) int CustomizationClasslessStandIn = 1;
+
+    /// Every customization a retail player can have, open to every character (a server where everything is unlocked):
+    /// a requirement's class mask, race mask and what is to be earned (an achievement, a quest, an item appearance) no
+    /// longer refuse. A requirement without the player bit of ReqType (an NPC's look) or without a row, and the choices
+    /// a requirement needs, still do. The server must accept the same choices at character creation and customization,
+    /// or a creation sent with such a choice fails. Read at start. Off: the rule as the tables write it.
+    WXL_SETTING() bool CustomizationUnlockAll = false;
 
     /// Developer: also read the content packs' listfile.csv files for the FileDataIDs the TextureFilePath and
     /// ModelFilePath tables do not name. Off: no listfile.csv is read.

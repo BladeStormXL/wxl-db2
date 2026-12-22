@@ -2,14 +2,19 @@
 // The replaced table loads on a truncated or damaged DB2, on the stock image: the file is refused with a line naming
 // it and the reason, the client's own table stays as Wow.exe loads it, nothing is asked of the client's allocator
 // that it could not give (it exits on a failed allocation: SMem_ReportAllocationFailure 0x0076E4E0), and no
-// exception leaves the load, memory running out included.
+// exception leaves the load, memory running out included. Memory running out at each allocation of the particle
+// colour join in turn: the join goes through, or ends with one warning line and the client's own ParticleColor as
+// Wow.exe loads it; no exception leaves it.
 
 #include "LiquidFixture.hpp"
 
 #include "Faults.hpp"
 #include "Wdc5Writer.hpp"
+#include "catalog/Catalog.hpp"
+#include "catalog/gen/ParticleColor.gen.hpp"
 #include "tables/LiquidTables.hpp"
 #include "tables/NativeTable.hpp"
+#include "tables/ParticleColorTables.hpp"
 #include "tables/gen/LiquidMaterialBinding.gen.hpp"
 
 #include <cstdio>
@@ -50,10 +55,17 @@ void* operator new(size_t bytes)
 void operator delete(void* p) noexcept { std::free(p); }
 void operator delete(void* p, size_t) noexcept { std::free(p); }
 
+namespace test
+{
+    template <>
+    inline bool IsString<wxl_db2::client::ParticleColorRec>(size_t) { return false; }
+}
+
 namespace
 {
     using namespace test;
     namespace bindings = wxl_db2::bindings;
+    namespace catalog = wxl_db2::catalog;
     namespace tables = wxl_db2::tables;
 
     constexpr const char* kMaterialDbc = "dbfilesclient\\liquidmaterial.dbc";
@@ -91,10 +103,12 @@ namespace
 
     std::string g_line;      // the last line a load wrote
     bool g_warning = false;
+    size_t g_warnings = 0;   // the warning lines written since the count was cleared
     void Log(bool warning, const char* text)
     {
         const Exempt hold;
         g_warning = warning;
+        g_warnings += warning;
         g_line = text;
     }
 
@@ -433,6 +447,140 @@ namespace
         std::printf("     %zu allocations failed in turn: %zu let an exception out of the load, %zu left the table changed%s%s\n", runs,
                     escaped, changed, first.empty() ? "" : "; ", first.c_str());
     }
+
+    // ParticleColor: the client's .dbc of ids 1000-1011, a retail file of other colours for them and of ids 1012-1015.
+    using ColorTable = Table<wxl_db2::client::WowClientDB_ParticleColor>;
+    constexpr const char* kColorDbc = "dbfilesclient\\particlecolor.dbc";
+    constexpr const char* kColorDb2 = "dbfilesclient\\particlecolor.db2";
+
+    std::unique_ptr<ColorTable> NewColor() { return std::make_unique<ColorTable>(off::WowClientDB_ParticleColorRec::LoadRecords); }
+
+    const std::vector<uint8_t>& ColorDbc()
+    {
+        static const std::vector<uint8_t> dbc = [] {
+            std::vector<std::vector<uint32_t>> rows;
+            for (uint32_t id = 1000; id < 1012; ++id)
+            {
+                std::vector<uint32_t> row(10, 0xFF000000u | id);
+                row[0] = id;
+                rows.push_back(row);
+            }
+            return Dbc(10, rows);
+        }();
+        return dbc;
+    }
+
+    const std::vector<uint8_t>& ColorDb2()
+    {
+        static const std::vector<uint8_t> db2 = [] {
+            test::wdc5w::Section s;
+            for (uint32_t id = 1000; id < 1016; ++id)
+                s.rows.push_back(test::wdc5w::Row{id, std::vector<uint32_t>(9, 0xFF00FF00u | id), {}});
+            return test::wdc5w::Write(0xD58506F1u, {3, 3, 3}, {32, 32, 32}, {s});
+        }();
+        return db2;
+    }
+
+    struct Colored
+    {
+        Ran ran;
+        std::unique_ptr<ColorTable> table;
+        size_t bytes = 0;      // the client's allocator's bytes the load left
+        size_t warnings = 0;
+    };
+
+    /// The client's .dbc and the retail file through the wrapped load, the (failAfter + 1)th allocation made to fail.
+    Colored ColorLoad(long failAfter)
+    {
+        files::g_files.clear();
+        files::g_files[kColorDbc] = ColorDbc();
+        files::g_files[kColorDb2] = ColorDb2();
+        g_line.clear(), g_warning = false, g_warnings = 0;
+        Colored c;
+        c.table = NewColor();
+        ColorTable* t = c.table.get();
+        const size_t before = files::g_live;
+        g_failAfter = failAfter;
+        c.ran = Run([&] { wxl_db2::native::WowClientDB_Common_ParticleColorRec_Load(&t->db, nullptr, "test", 1); });
+        g_failAfter = -1;
+        c.bytes = files::g_live - before;
+        c.warnings = g_warnings;
+        if (c.ran.faulted)
+            c.table.release();   // a load that was stopped leaves its table to the process
+        return c;
+    }
+
+    /// Each allocation of the join failed in turn: the join goes through as with memory to spare, or ends with one
+    /// warning line and the client's table as Wow.exe loads it.
+    void ColorSweep(const char* what, const ColorTable& wow, const ColorTable& joined, size_t joinedBytes)
+    {
+        const uint32_t strings = DbcStrings(ColorDbc());
+        size_t runs = 0, escaped = 0, changed = 0, through = 0, kept = 0;
+        std::string first, lines;
+        for (long n = 0; n < 4096; ++n, ++runs)
+        {
+            const size_t failed = g_failed;
+            const Colored c = ColorLoad(n);
+            if (g_failed == failed)
+                break;   // the load ran through: every allocation before it was failed once
+            if (!c.ran.Clean())
+            {
+                ++escaped;
+                if (first.empty())
+                    first = "allocation " + std::to_string(n) + ": " + c.ran.Text();
+                continue;
+            }
+            std::string why;
+            if (!c.warnings && c.bytes == joinedBytes && Same(joined, *c.table, strings, why))
+                ++through;
+            else if (c.warnings == 1 && g_warning && c.bytes == c.table->Kept(strings) && Same(wow, *c.table, strings, why))
+            {
+                ++kept;
+                if (lines.find(g_line) == std::string::npos)
+                    lines += "\n       " + g_line;
+            }
+            else
+                ++changed;
+        }
+        Check(runs > 0 && !escaped && !changed,
+              (std::string("memory running out at any allocation of the particle colour join (") + what +
+               "): no exception leaves it, it goes through or the client's ParticleColor stays with one warning line")
+                  .c_str());
+        std::printf("     %s: %zu allocations failed in turn: %zu joined anyway, %zu left the client's table, %zu let an "
+                    "exception out, %zu changed it otherwise%s%s; the lines:%s\n",
+                    what, runs, through, kept, escaped, changed, first.empty() ? "" : "; ", first.c_str(), lines.c_str());
+    }
+
+    /// Memory running out in the particle colour join (tables::JoinParticleColorTable), at each of its allocations.
+    void ParticleColors()
+    {
+        tables::SetParticleColorLog(&Log);
+        tables::SetRetailParticleColors(true);
+        files::g_files.clear();
+        files::g_files[kColorDbc] = ColorDbc();
+        const std::unique_ptr<ColorTable> wow = NewColor();
+        reinterpret_cast<void(__fastcall*)(void*, void*, const char*, int32_t)>(off::WowClientDB_Common_ParticleColorRec::Load)(
+            &wow->db, nullptr, "test", 1);
+
+        // With memory to spare: the retail colours win over the client's of their ids, the 4 ids more added.
+        const Colored base = ColorLoad(-1);
+        const tables::Report& r = tables::ParticleColorTableReport();
+        const auto& d = base.table->db;
+        const auto rec = [&](int32_t id) { return d.m_recordsById && id >= d.m_minID && id <= d.m_maxID ? d.m_recordsById[id - d.m_minID] : nullptr; };
+        Check(wow->db.m_loaded && wow->db.m_numRecords == 12 && base.ran.Clean() && r.outcome == tables::Outcome::Loaded &&
+                  r.replacedRows == 12 && d.m_numRecords == 16 && d.m_minID == 1000 && d.m_maxID == 1015 && rec(1000) &&
+                  rec(1000)->m_start[0] == (0xFF00FF00u | 1000) && rec(1015) && !base.warnings,
+              "the particle colour join with memory to spare: 12 client rows take the retail colours, 4 ids added");
+
+        // The retail table held here: the join takes it without decoding it, every allocation failed is the join's.
+        std::string error;
+        catalog::Held held = catalog::Hold(catalog::kParticleColor, &error);
+        Check(bool(held), ("the retail ParticleColor decodes " + error).c_str());
+        ColorSweep("the retail table held", *wow, *base.table, base.bytes);
+        // Then decoded by the join: a table refused while decoding stays refused for the process, so this runs last.
+        held.Reset();
+        ColorSweep("decoded by the join", *wow, *base.table, base.bytes);
+    }
 }
 
 int main(int argc, char** argv)
@@ -464,6 +612,7 @@ int main(int argc, char** argv)
         {"valid", &Valid},         {"overflow", &RecordBytesOverflow}, {"id-column", &IdColumn},
         {"id-span", &IdSpan},      {"negative-id", &NegativeId},       {"joined", &Joined},
         {"truncated", &Truncated}, {"damaged", &Damaged},              {"out-of-memory", &OutOfMemory},
+        {"particle-color", &ParticleColors},
     };
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     for (const Case& c : cases)

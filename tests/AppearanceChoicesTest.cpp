@@ -8,6 +8,7 @@
 #include "Check.hpp"
 
 #include "schemas/appearance/AppearanceStore.hpp"
+#include "schemas/appearance/Rules.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -108,8 +109,15 @@ int main()
     // goblin male: ChrModel 17; female 18 (ChrRaceXChrModel).
     Check(app::ChrModelForRace(9, 0) == 17 && app::ChrModelForRace(9, 1) == 18, "goblins are ChrModels 17 and 18");
     uint32_t race = 0, sex = 9;
-    Check(app::ChrModelForCreatureModel(831, race, sex) == 17 && race == 9 && sex == 0, "CreatureModelData 831 is ChrModel 17");
-    Check(app::ChrModelForCreatureModel(832, race, sex) == 18 && race == 9 && sex == 1, "CreatureModelData 832 is ChrModel 18");
+    // The retail goblin models are CreatureModelData 831 and 832, which in 3.3.5 are every goblin NPC's model: the
+    // delivered tables renumber them 32001 and 32002 (displays 6894 and 6895: 200001 and 200002), so that the 3.3.5
+    // goblins keep their own model and no ChrModel.
+    Check(app::ChrModelForCreatureModel(32001, race, sex) == 17 && race == 9 && sex == 0, "CreatureModelData 32001 is ChrModel 17");
+    Check(app::ChrModelForCreatureModel(32002, race, sex) == 18 && race == 9 && sex == 1, "CreatureModelData 32002 is ChrModel 18");
+    Check(app::ChrModelForCreatureModel(831, race, sex) == 0 && app::ChrModelForCreatureModel(832, race, sex) == 0,
+          "CreatureModelData 831 and 832 (the 3.3.5 goblins) are no ChrModel");
+    Check(app::DisplayForChrModel(17) == 200001 && app::DisplayForChrModel(18) == 200002,
+          "the goblin ChrModels are drawn with displays 200001 and 200002");
     // The retail player displays (ChrModel.DisplayID): the human woman's 56658 (ChrModel 2), the dwarf man's 49242.
     Check(app::DisplayForChrModel(app::ChrModelForRace(1, 1)) == 56658, "the human woman's ChrModel is drawn with display 56658");
     Check(app::DisplayForChrModel(app::ChrModelForRace(3, 0)) == 49242, "the dwarf man's ChrModel is drawn with display 49242");
@@ -259,6 +267,33 @@ int main()
                 cloak = cloak && change.geosetType == 15 && change.replacement == change.original + 9;
             Check(cloak, "each the cloak's value n shown as n + 9");
         }
+    }
+
+    // A blood elf man's demon hunter blindfold (option 118, Flame 1721: the model 7760203 attached) is textured by a
+    // material of the demon hunter's eye colours alone (element 205333 with eyes 7641: material 104984, resource
+    // 1104896; 205334 with eyes 62819: 104985, resource 1104895; texture type 9). Everything unlocked, other eyes (6568)
+    // take the first; locked, they take none (the pair cannot be chosen); the demon hunter's blue eyes keep theirs.
+    if (app::ChrModelForRace(10, 0) == 19 && app::ChoiceName(1721) && app::ChoiceName(6568))
+    {
+        auto blindfold = [](uint32_t eyes, uint32_t& resource, size_t& attached) {
+            const uint32_t look[] = {1721, eyes};
+            app::Recipe r;
+            app::BuildForCharacter(10, 0, look, 2, r);
+            resource = 0;
+            for (const WXL_TextureLayer& l : r.layers)
+                if (l.textureType == 9) resource = resource ? 0xFFFFFFFFu : l.materialResourceId;
+            attached = r.attached.size();
+        };
+        uint32_t resource = 0;
+        size_t attached = 0;
+        blindfold(6568, resource, attached);
+        Check(attached == 1 && resource == 0, "locked: a blindfold with other eyes paints no texture of type 9");
+        app::SetUnlockAll(true);
+        blindfold(6568, resource, attached);
+        Check(attached == 1 && resource == 1104896, "unlocked: a blindfold with other eyes takes the fel green eyes' texture");
+        blindfold(62819, resource, attached);
+        Check(resource == 1104895, "unlocked: with the demon hunter's blue eyes, their own texture alone");
+        app::SetUnlockAll(false);
     }
 
     // The values the client's five appearance bytes may take (LegacyValues): the conversion's, less those whose choices
