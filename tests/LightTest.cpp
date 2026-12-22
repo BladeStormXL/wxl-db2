@@ -85,7 +85,7 @@ int main()
     Check(wrapped.valid && Rgb(wrapped.direct, 0x888888), "EvaluateSet: the time wraps into the day");
     Check(!light::EvaluateSet(4242424, 0.0f).valid, "EvaluateSet: an unknown set is invalid");
 
-    // Zone lights: the polygons of the four districts, at the positions the owner stood (x, y, z of the client's world).
+    // Zone lights: the polygons of the four districts, at positions taken in the game (x, y, z of the client's world).
     {
         const struct { float p[3]; uint32_t zone, light, params; const char* what; } spots[] = {
             {{-211.0f, 699.0f, -21.0f}, 2601, 13507, 6464, "Vatworks (-211, 699): Blackmarket District"},
