@@ -16,7 +16,8 @@ target_include_directories(wxl-db2-liquid-stock PRIVATE "${PROJECT_SOURCE_DIR}/s
 set_tests_properties(wxl-db2-liquid-stock PROPERTIES ENVIRONMENT "WXL_DB2_STOCK_DBC=${WXL_DB2_STOCK_DBC}")
 
 # The wrapped loads on a truncated or damaged DB2, on the stock image: the file refused with its line, the client's own
-# table as Wow.exe loads it, no allocation the client could not give (it exits on one), no exception out of the load.
+# table as Wow.exe loads it, no allocation the client could not give (it exits on one), no exception out of the load;
+# memory running out at each allocation of the particle colour join, none escaping it.
 wxl_add_stock_test(wxl-db2-harden-native SOURCES HardenNativeTest.cpp LINK wxl-db2-tables)
 target_include_directories(wxl-db2-harden-native PRIVATE "${PROJECT_SOURCE_DIR}/src")
 
