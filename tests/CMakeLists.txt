@@ -161,7 +161,7 @@ wxl_add_unit_test(wxl-db2-catalog-core SOURCES CatalogTest.cpp INCLUDE "${PROJEC
 wxl_add_unit_test(wxl-db2-table-api SOURCES TableApiTest.cpp TableApiTyped.cpp TableApiLookups.cpp TableApiOpen.cpp
     INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 # The GlobalColor table through its typed API: a made-up file; the same damaged three ways (refused, no crash, a warning); an empty one on the
-# stock image (read as absent); and the interface patch's own copy (the folder in $WXL_PATCH_DB, client_data's Patch-DB.MPQ; skipped without).
+# stock image (read as absent); and a data patch's reduced copy (dbfilesclient\globalcolor.db2 under the folder in $WXL_PATCH_DB; skipped without).
 wxl_add_unit_test(wxl-db2-global-color SOURCES GlobalColorTest.cpp INCLUDE "${PROJECT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}" LINK wxl-db2-names)
 add_test(NAME wxl-db2-global-color-patch COMMAND wxl-db2-global-color --patch)
 set_tests_properties(wxl-db2-global-color-patch PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "WXL_PATCH_DB=$ENV{WXL_PATCH_DB}")
