@@ -44,7 +44,17 @@ namespace wxl_db2::tables
                 handle = nullptr;
                 return io::FileOpen(path.c_str(), 0, &handle) && handle;
             };
-            absent = !ReadDb2(name, open, &from);
+            // The paths allocate: memory running out once a file is open closes it before the exception goes on.
+            try
+            {
+                absent = !ReadDb2(name, open, &from);
+            }
+            catch (...)
+            {
+                if (handle)
+                    io::FileClose(handle);
+                throw;
+            }
             if (absent)
                 return nullptr;
             uint32_t high = 0;
@@ -82,13 +92,25 @@ namespace wxl_db2::tables
 
     bool FileExists(const char* name)
     {
-        return ReadDb2(name, [](const std::string& path) {
+        const auto open = [](const char* path) {
             void* handle = nullptr;
-            if (!io::FileOpen(path.c_str(), 0, &handle) || !handle)
+            if (!io::FileOpen(path, 0, &handle) || !handle)
                 return false;
             io::FileClose(handle);
             return true;
-        });
+        };
+        // A name with no DB2FilesClient\ path (the client's .dbc a load checks) is looked for where it names, nothing
+        // allocated. A .db2's paths allocate before any file is opened: memory running out looks only where it names.
+        try
+        {
+            if (Db2FolderPath(name).empty())
+                return open(name);
+            return ReadDb2(name, [&open](const std::string& path) { return open(path.c_str()); });
+        }
+        catch (const std::exception&)
+        {
+            return open(name);
+        }
     }
 
     namespace
@@ -128,8 +150,17 @@ namespace wxl_db2::tables
             size_t size = 0;
             bool absent = false;
             Stopwatch watch;
-            std::string from = binding.file;   // the file read, the one the lines name
-            uint8_t* bytes = ReadFile(binding.file, size, absent, from);
+            std::string from;   // the file read, the one the lines name; empty when the read stopped before it
+            uint8_t* bytes = nullptr;
+            // Memory running out on the paths of the read fails it as an unreadable file: no exception leaves the load.
+            try
+            {
+                bytes = ReadFile(binding.file, size, absent, from);
+            }
+            catch (const std::exception&)
+            {
+                absent = false;
+            }
             report.readMs = watch.Lap();
             if (absent)
                 return report.outcome = Outcome::NoFile;
@@ -167,8 +198,8 @@ namespace wxl_db2::tables
                 if (g_log)
                 {
                     char text[256];
-                    std::snprintf(text, sizeof text, "%s: %s left to the client's own table: %s", binding.table, from.c_str(),
-                                  report.why);
+                    std::snprintf(text, sizeof text, "%s: %s left to the client's own table: %s", binding.table,
+                                  from.empty() ? binding.file : from.c_str(), report.why);
                     g_log(true, text);
                 }
                 return report.outcome = Outcome::Refused;
