@@ -17,7 +17,7 @@ namespace wxl_db2::wdc5::detail
         constexpr uint32_t kOffsetMapEntryBytes = 6; // uint32 offset, uint16 size
         constexpr uint32_t kCopyEntryBytes = 8;      // destination id, source id
 
-        /// A sparse section (wowdev DB2.md, WDC5 section: variable records, then id list, copy table, offset map,
+        /// A sparse section (wowdev.wiki DB2, WDC5 section: variable records, then id list, copy table, offset map,
         /// relationship map and the offset map's id list) lies in the file: its records between its offset and
         /// offset_records_end, its blocks after them, one offset map entry and one id per record, no string block (its
         /// strings are inline). The 7 sparse tables of 12.1.7 end each section exactly where the next begins.
@@ -147,9 +147,9 @@ namespace wxl_db2::wdc5::detail
                ReadRelationships(cursor, section.relationshipDataSize, out, error);
     }
 
-    /// A sparse section's blocks after its records, in file order (wowdev DB2.md, WDC3 to WDC5 section): the id
+    /// A sparse section's blocks after its records, in file order (wowdev.wiki DB2, WDC3 to WDC5 section): the id
     /// list, the copy table, the offset map, then the relationship map and the offset map's id list, those two the
-    /// other way round under flag 0x02 (wowdev DB2.md, WDC4; 12.1.7's CollectableSource*Sparse). The ids are the id
+    /// other way round under flag 0x02 (wowdev.wiki DB2, WDC4; 12.1.7's CollectableSource*Sparse). The ids are the id
     /// list's, else the offset map's; both, they must agree (they do in the 7 sparse tables of 12.1.7).
     bool ReadSparseSection(ByteCursor& cursor, const Header& header, const SectionHeader& section, SectionData& out,
                            std::vector<SparseEntry>& entries, CopyList& copies, std::string* error)

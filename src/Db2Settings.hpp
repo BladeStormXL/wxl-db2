@@ -118,7 +118,7 @@ struct WXL_SETTINGS("Db2") Db2Settings
     /// Every customization a retail player can have, open to every character (a server where everything is unlocked):
     /// a requirement's class mask, race mask and what is to be earned (an achievement, a quest, an item appearance) no
     /// longer refuse. A requirement without the player bit of ReqType (an NPC's look) or without a row, and the choices
-    /// a requirement needs, still do. The server must accept the same (AzerothCore: CharacterCustomization.UnlockAll),
+    /// a requirement needs, still do. The server must accept the same choices at character creation and customization,
     /// or a creation sent with such a choice fails. Read at start. Off: the rule as the tables write it.
     WXL_SETTING() bool CustomizationUnlockAll = false;
 

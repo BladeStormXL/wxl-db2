@@ -4,9 +4,9 @@
 //   (no argument)  a made-up file read through its typed API;
 //   --broken KIND  a made-up file damaged (truncated, magic, layout): no crash, Status() -1, no row, and a warning in the log (an empty
 //                  file is GlobalColorStockTest.cpp's: it falls through to the client's archives);
-//   --patch        the interface patch's own copy, client_data's Patch-DB.MPQ\dbfilesclient\globalcolor.db2 (the folder in
-//                  $WXL_PATCH_DB; skipped without it): retail's rows 12.1.7 (file WOWSTATIC_12_1_7_71067), reduced to those the
-//                  patch reads.
+//   --patch        a data patch's reduced copy, dbfilesclient\globalcolor.db2 under the folder $WXL_PATCH_DB names (an unpacked
+//                  archive; skipped without it): retail's rows 12.1.7 (file WOWSTATIC_12_1_7_71067), reduced to those the
+//                  patch's interface reads.
 
 #include "TableApiHelpers.hpp"
 
@@ -162,7 +162,7 @@ int main(int argc, char** argv)
         if (dir && *dir) table = fs::path(dir) / "dbfilesclient" / "globalcolor.db2";
         if (table.empty() || !fs::exists(table))
         {
-            std::printf("skipped: no globalcolor.db2 (set WXL_PATCH_DB to client_data's Patch-DB.MPQ folder)\n");
+            std::printf("skipped: no globalcolor.db2 (set WXL_PATCH_DB to the folder that holds dbfilesclient\\globalcolor.db2)\n");
             return 77;
         }
     }
